@@ -408,9 +408,14 @@ namespace Nez.UI
 
 		protected int LetterUnderCursor(float x)
 		{
-			var halfSpaceSize = style.Font.DefaultCharacter.Bounds.Width + style.Font.DefaultCharacter.XAdvance;
-			x -= textOffset + fontOffset + halfSpaceSize /*- style.font.getData().cursorX*/ -
-				 glyphPositions[visibleTextStart];
+			// x is local to the field; glyphs are drawn from the background's left padding plus textOffset. (The old
+			// code subtracted a "half space" of a whole glyph plus its advance and skipped the padding, so a click
+			// landed two or three letters left of where it was aimed.)
+			var background = (disabled && style.DisabledBackground != null)
+				? style.DisabledBackground
+				: ((_isFocused && style.FocusedBackground != null) ? style.FocusedBackground : style.Background);
+			var bgLeftWidth = background != null ? background.LeftWidth : 0f;
+			x -= bgLeftWidth + textOffset + fontOffset - glyphPositions[visibleTextStart];
 			var n = glyphPositions.Count;
 			for (var i = 0; i < n; i++)
 			{
@@ -617,7 +622,7 @@ namespace Nez.UI
 			}
 
 			var textY = GetTextY(font, background);
-			var yOffset = (textY < 0) ? -textY - font.LineHeight / 2f + GetHeight() / 2 : 0;
+			const float yOffset = 0f; // GetTextY already centers the line
 			CalculateOffsets();
 
 			if (_isFocused && hasSelection && selection != null)
@@ -655,21 +660,18 @@ namespace Nez.UI
 		}
 
 
+		/// <summary>
+		/// Top of the text line, centered in the space inside the background. Nez UI is y-down and DrawString takes
+		/// the line's top-left; the libGDX formula this replaced was y-up and drew the text too high.
+		/// </summary>
 		protected float GetTextY(BitmapFont font, IDrawable background)
 		{
 			float height = GetHeight();
-			float textY = textHeight / 2 + font.Padding.Bottom;
 			if (background != null)
-			{
-				var bottom = background.BottomHeight;
-				textY = textY - (height - background.TopHeight - bottom) / 2 + bottom;
-			}
-			else
-			{
-				textY = textY - height / 2;
-			}
+				return Mathf.Round(background.TopHeight +
+				                   (height - background.TopHeight - background.BottomHeight - textHeight) / 2f);
 
-			return textY;
+			return Mathf.Round((height - textHeight) / 2f);
 		}
 
 
