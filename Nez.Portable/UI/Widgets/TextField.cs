@@ -743,7 +743,9 @@ namespace Nez.UI
 					//if( i == 0 )
 					//	fontOffset = region.xAdvance;
 					glyphPositions.Add(x);
-					x += region.XAdvance;
+					// Same advance as BitmapFont.DrawInto: the font's letter spacing goes after every glyph, so
+					// leaving it out put the cursor 1 px further left per letter (most of a letter by the end).
+					x += region.XAdvance + style.Font.Spacing.X;
 				}
 
 				//GlyphRun run = layout.runs.first();
