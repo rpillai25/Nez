@@ -108,6 +108,14 @@ namespace Nez
 		/// </summary>
 		public static bool CosmeticUpdatesSuspended = false;
 
+#if DEBUG
+		/// <summary>
+		/// debug builds only: a tool that can freeze whole frames and draw over the finished image (see
+		/// <see cref="IDebugFrameOverlay"/>). Null by default.
+		/// </summary>
+		public static IDebugFrameOverlay DebugFrameOverlay;
+#endif
+
 		float _fixedStepAccumulator;
 		readonly Stopwatch _extraStepStopwatch = new Stopwatch();
 
@@ -328,6 +336,17 @@ namespace Nez
 				// (pressed/released) fires once no matter how many simulation steps run this frame
 				Input.Update();
 
+#if DEBUG
+				// a frozen frame advances nothing: no steps, no presentation pass, no scene swap, no console
+				if (DebugFrameOverlay != null && DebugFrameOverlay.Update())
+				{
+#if FNA
+					FrameworkDispatcher.Update();
+#endif
+					return;
+				}
+#endif
+
 				if (ExitOnEscapeKeypress &&
 					(Input.IsKeyDown(Keys.Escape) || Input.GamePads[0].IsButtonReleased(Buttons.Back)))
 				{
@@ -540,6 +559,7 @@ namespace Nez
 		void EndDebugDraw()
 		{
 #if DEBUG
+			DebugFrameOverlay?.Render();
 			DebugConsole.Instance.Render();
 #if !FNA
 			drawCalls = GraphicsDevice.Metrics.DrawCount;
